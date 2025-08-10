@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Year 3 Scramble Word Game</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f4f8;
+      text-align: center;
+      padding: 20px;
+    }
+    h1 { color: #333; }
+    .word-block {
+      margin: 30px auto;
+      padding: 20px;
+      background: #fff;
+      border: 2px solid #ccc;
+      border-radius: 10px;
+      max-width: 600px;
+    }
+    .scrambled, .drop-zone {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .letter {
+      width: 40px;
+      height: 40px;
+      background: #ffd54f;
+      border: 2px solid #ffca28;
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: grab;
+      user-select: none;
+    }
+    .drop-zone {
+      min-height: 50px;
+      padding: 5px;
+      border: 2px dashed #999;
+      border-radius: 5px;
+    }
+    .drop-zone.correct {
+      background: #c8e6c9;
+      border-color: #4caf50;
+    }
+    button {
+      margin-top: 15px;
+      padding: 10px 25px;
+      font-size: 16px;
+      background: #42a5f5;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    button:hover { background: #1e88e5; }
+  </style>
+</head>
+<body>
+
+<h1>Year 3 Scramble Words (Drag & Drop)</h1>
+<div id="game-container"></div>
+<button onclick="loadNext()">Next Word</button>
+
+<!-- Audio elements -->
+<audio id="correctSound" src="https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg"></audio>
+<audio id="wrongSound" src="https://actions.google.com/sounds/v1/cartoon/cartoon_boing.ogg"></audio>
+<audio id="bgMusic" src="https://www.bensound.com/bensound-music/bensound-funkyelement.mp3" loop></audio>
+
+<script>
+const wordList = [
+  "SCHOOL", "PENCIL", "APPLE", "BOOK", "CHAIR",
+  "TABLE", "CLASS", "CRAYON", "SMILE", "FRIEND"
+];
+let index = 0;
+
+function scramble(str) {
+  return str.split('').sort(() => Math.random() - 0.5);
+}
+
+function loadWord() {
+  const container = document.getElementById('game-container');
+  container.innerHTML = '';
+
+  const word = wordList[index];
+  const scrambled = scramble(word);
+
+  const block = document.createElement('div');
+  block.className = 'word-block';
+
+  const scrDiv = document.createElement('div');
+  scrDiv.className = 'scrambled';
+  scrambled.forEach((ltr, i) => {
+    const div = document.createElement('div');
+    div.className = 'letter';
+    div.textContent = ltr;
+    div.draggable = true;
+    div.id = 'l' + i;
+    div.addEventListener('dragstart', dragStart);
+    scrDiv.appendChild(div);
+  });
+
+  const dropDiv = document.createElement('div');
+  dropDiv.className = 'drop-zone';
+  dropDiv.dataset.answer = word;
+  dropDiv.addEventListener('dragover', e => e.preventDefault());
+  dropDiv.addEventListener('drop', dropHandler);
+
+  block.appendChild(scrDiv);
+  block.appendChild(dropDiv);
+  container.appendChild(block);
+}
+
+function dragStart(e) {
+  e.dataTransfer.setData('text', e.target.id);
+}
+
+function dropHandler(e) {
+  e.preventDefault();
+  const draggedId = e.dataTransfer.getData('text');
+  const dragged = document.getElementById(draggedId);
+  if (!e.target.classList.contains('letter')) {
+    e.target.appendChild(dragged);
+    checkCorrect(e.target);
+  }
+}
+
+function checkCorrect(dropZone) {
+  const correctSound = document.getElementById('correctSound');
+  const wrongSound = document.getElementById('wrongSound');
+  const letters = Array.from(dropZone.children).map(c => c.textContent).join('');
+  
+  if (letters.length === dropZone.dataset.answer.length) {
+    if (letters === dropZone.dataset.answer) {
+      dropZone.classList.add('correct');
+      correctSound.play();
+    } else {
+      wrongSound.play();
+    }
+  }
+}
+
+function loadNext() {
+  index = (index + 1) % wordList.length;
+  loadWord();
+}
+
+// Start background music on first click
+document.body.addEventListener('click', () => {
+  const bgMusic = document.getElementById('bgMusic');
+  if (bgMusic.paused) bgMusic.play();
+}, { once: true });
+
+// Start game
+loadWord();
+</script>
+
+</body>
+</html>
